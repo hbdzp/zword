@@ -202,6 +202,12 @@ jobs:
     if: needs.sync.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
+      # gh release create --target 需要 git 仓库上下文来解析 ref
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sync.outputs.sha }}
+          persist-credentials: false
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -223,13 +229,14 @@ jobs:
       - name: Publish rolling nightly release
         env:
           GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.sync.outputs.sha }}
           SHORT: ${{ needs.sync.outputs.short }}
           UPSTREAM_SHORT: ${{ needs.sync.outputs.upstream_short }}
         run: |
           set -euo pipefail
           gh release delete nightly --yes --cleanup-tag || true
           gh release create nightly \
-            --target "${GITHUB_REF_NAME}" \
+            --target "${SHA}" \
             --title "zword nightly (${SHORT})" \
             --notes "跟随上游 sai2fast/zword@main。
 
